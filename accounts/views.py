@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.views import (
@@ -18,6 +19,13 @@ from .forms import LoginForm, RegisterForm, StyledPasswordResetForm, StyledSetPa
 REMEMBER_ME_EXPIRY_SECONDS = 60 * 60 * 24 * 14  # 14 days
 
 
+def _is_google_oauth_enabled() -> bool:
+    return bool(
+        getattr(settings, 'GOOGLE_CLIENT_ID', '')
+        and getattr(settings, 'GOOGLE_CLIENT_SECRET', '')
+    )
+
+
 class AuthLoginView(LoginView):
     """Screen 3: Tabbed Login / Register card (handles Login POST and renders both tabs)."""
 
@@ -31,6 +39,7 @@ class AuthLoginView(LoginView):
         context['register_form'] = kwargs.get('register_form') or RegisterForm()
         tab = self.request.GET.get('tab', 'login').lower()
         context['active_tab'] = 'register' if tab == 'register' else 'login'
+        context['google_oauth_enabled'] = _is_google_oauth_enabled()
         return context
 
     def form_valid(self, form):
@@ -65,6 +74,7 @@ class RegisterView(View):
                 'login_form': LoginForm(request),
                 'register_form': RegisterForm(),
                 'active_tab': 'register',
+                'google_oauth_enabled': _is_google_oauth_enabled(),
             },
         )
 
@@ -84,6 +94,7 @@ class RegisterView(View):
                 'login_form': LoginForm(request),
                 'register_form': register_form,
                 'active_tab': 'register',
+                'google_oauth_enabled': _is_google_oauth_enabled(),
             },
         )
 
