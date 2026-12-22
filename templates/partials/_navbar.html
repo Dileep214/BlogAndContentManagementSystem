@@ -1,0 +1,145 @@
+<header class="sticky top-0 z-40 glass-nav" x-data="{ mobileOpen: false, categoriesOpen: false }">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 items-center justify-between gap-4">
+      <!-- Brand -->
+      <a href="/" class="flex items-center gap-2.5 shrink-0">
+        {% include 'partials/_brand_icon.html' with class='h-7 w-7' %}
+        <span class="text-lg font-bold tracking-tight text-white">BlogCMS</span>
+      </a>
+
+      <!-- Desktop nav -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300" aria-label="Primary">
+        <a href="/" class="hover:text-white transition-colors">Home</a>
+
+        <!-- Categories dropdown -->
+        <div class="relative" @click.outside="categoriesOpen = false">
+          <button type="button"
+                  @click="categoriesOpen = !categoriesOpen"
+                  class="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  aria-haspopup="true"
+                  :aria-expanded="categoriesOpen.toString()">
+            <span>Categories</span>
+            <svg class="h-4 w-4 transition-transform" :class="categoriesOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+          <div x-show="categoriesOpen"
+               x-cloak
+               x-transition
+               class="absolute left-0 mt-3 w-48 glass-card p-2">
+            <a href="/?all=1#featured" class="block rounded-lg px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-white/10">All Categories</a>
+            <div class="my-1 border-t border-white/10"></div>
+            {% for cat in nav_categories %}
+              <a href="/?category={{ cat.slug }}#featured"
+                 class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+                {{ cat.name }}
+              </a>
+            {% empty %}
+              <span class="block px-3 py-2 text-xs text-slate-500">No categories yet</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <a href="/#about" class="hover:text-white transition-colors">About</a>
+        <a href="/#contact" class="hover:text-white transition-colors">Contact</a>
+      </nav>
+
+      <!-- Right actions -->
+      <div class="hidden md:flex items-center gap-3">
+        <form action="/" method="get" class="relative">
+          <input type="search"
+                 name="q"
+                 value="{{ request.GET.q|default:'' }}"
+                 placeholder="Search blogs..."
+                 class="glass-input !w-52 lg:!w-64 !rounded-full !py-2 !pl-4 !pr-10 text-sm">
+          <button type="submit"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                  aria-label="Search blogs">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path stroke-linecap="round" d="m21 21-4.3-4.3"></path>
+            </svg>
+          </button>
+        </form>
+
+        {% if user.is_authenticated %}
+          <div class="flex items-center gap-2">
+            <a href="{% url 'dashboard:home' %}"
+               class="glass-panel flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1 hover:border-indigo-300/40 transition-colors"
+               title="Go to Dashboard">
+              {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}" class="h-7 w-7 rounded-full object-cover ring-1 ring-white/20">
+              {% else %}
+                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-[11px] font-bold text-white">
+                  {{ user.initials }}
+                </span>
+              {% endif %}
+              <span class="text-xs font-medium text-slate-200">{{ user.first_name|default:user.username }}</span>
+            </a>
+            <form action="{% url 'accounts:logout' %}" method="post">
+              {% csrf_token %}
+              <button type="submit"
+                      class="glass-icon-btn glass-icon-btn-danger h-9 w-9 rounded-full text-slate-300"
+                      title="Sign out"
+                      aria-label="Sign out">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <path d="m16 17 5-5-5-5"></path>
+                  <path d="M21 12H9"></path>
+                </svg>
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn-primary !py-2 !px-5 text-sm">Login</a>
+        {% endif %}
+      </div>
+
+      <!-- Mobile menu toggle -->
+      <button type="button"
+              @click="mobileOpen = !mobileOpen"
+              class="md:hidden inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+              aria-label="Toggle navigation menu"
+              :aria-expanded="mobileOpen.toString()">
+        <svg x-show="!mobileOpen" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+        <svg x-show="mobileOpen" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile menu -->
+  <div x-show="mobileOpen" x-cloak x-transition class="md:hidden border-t border-white/10 bg-canvas/95 backdrop-blur-xl">
+    <div class="space-y-3 px-4 py-4">
+      <form action="/" method="get" class="relative">
+        <input type="search" name="q" placeholder="Search blogs..." class="glass-input !rounded-full !py-2 !pl-4 !pr-10 text-sm">
+        <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Search blogs">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path stroke-linecap="round" d="m21 21-4.3-4.3"></path>
+          </svg>
+        </button>
+      </form>
+      <nav class="flex flex-col gap-1 text-sm font-medium text-slate-300">
+        <a href="/" class="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white">Home</a>
+        <a href="/#featured" class="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white">Categories</a>
+        <a href="/#about" class="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white">About</a>
+        <a href="/#contact" class="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white">Contact</a>
+      </nav>
+      <div class="pt-2 border-t border-white/10 space-y-2">
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard:home' %}" class="btn-primary w-full text-sm">Dashboard</a>
+          <form action="{% url 'accounts:logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost w-full text-sm">Sign Out ({{ user.first_name|default:user.username }})</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn-primary w-full text-sm">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>

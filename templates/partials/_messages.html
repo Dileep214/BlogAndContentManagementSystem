@@ -1,0 +1,27 @@
+{% if messages %}
+  <div class="my-4 space-y-2" role="status" aria-live="polite">
+    {% for message in messages %}
+      <div data-auto-dismiss
+           class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm backdrop-blur-md
+             {% if message.tags == 'success' %}
+               border-emerald-400/30 bg-emerald-500/15 text-emerald-200
+             {% elif message.tags == 'error' %}
+               border-rose-400/30 bg-rose-500/15 text-rose-200
+             {% elif message.tags == 'warning' %}
+               border-amber-400/30 bg-amber-500/15 text-amber-200
+             {% else %}
+               border-cyan-400/30 bg-cyan-500/15 text-cyan-200
+             {% endif %}">
+        <span>{{ message }}</span>
+        <button type="button"
+                onclick="this.parentElement.remove()"
+                class="rounded-md p-1 opacity-70 hover:opacity-100 transition-opacity"
+                aria-label="Dismiss notification">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

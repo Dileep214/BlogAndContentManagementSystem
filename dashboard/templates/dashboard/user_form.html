@@ -1,0 +1,118 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ page_heading }} — BlogCMS{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">{{ page_heading }}</h2>
+      <p class="mt-1 text-sm text-slate-400">
+        {% if is_edit %}
+          Update account details, role, and access status for {{ object.display_name }}
+        {% else %}
+          Create a new team account with an assigned editorial role
+        {% endif %}
+      </p>
+    </div>
+    <a href="{% url 'dashboard:user_list' %}" class="btn-ghost !py-2 !px-4 text-sm self-start sm:self-auto">
+      Back to Users
+    </a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="glass-card p-6 sm:p-8 space-y-6" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="rounded-xl border border-rose-400/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+        {% for error in form.non_field_errors %}
+          <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Avatar preview -->
+    <div class="flex items-center gap-4"
+         x-data="{
+           previewUrl: '{% if is_edit and object.avatar %}{{ object.avatar.url }}{% endif %}',
+           handleFile(event) {
+             const file = event.target.files[0];
+             if (file) this.previewUrl = URL.createObjectURL(file);
+           }
+         }">
+      <div class="h-16 w-16 rounded-full overflow-hidden border border-white/15 bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0">
+        <img x-show="previewUrl" x-cloak :src="previewUrl" alt="Avatar preview" class="h-full w-full object-cover">
+        <span x-show="!previewUrl" class="text-lg font-bold text-white">
+          {% if is_edit %}{{ object.initials }}{% else %}U{% endif %}
+        </span>
+      </div>
+      <div class="space-y-1.5">
+        <input type="file"
+               name="{{ form.avatar.html_name }}"
+               id="{{ form.avatar.id_for_label }}"
+               accept="image/jpeg,image/png,image/webp,image/gif"
+               @change="handleFile($event)"
+               class="hidden">
+        <label for="{{ form.avatar.id_for_label }}" class="btn-ghost !py-1.5 !px-3.5 text-xs cursor-pointer">
+          Upload Avatar
+        </label>
+        <p class="text-[11px] text-slate-500">JPG, PNG, WebP, or GIF · Max 5 MB</p>
+        {% if form.avatar.errors %}
+          <p class="text-xs text-rose-300">{{ form.avatar.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="{{ form.first_name.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">First Name</label>
+        {{ form.first_name }}
+        {% if form.first_name.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.first_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.last_name.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">Last Name</label>
+        {{ form.last_name }}
+        {% if form.last_name.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.last_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.username.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">Username *</label>
+        {{ form.username }}
+        {% if form.username.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.username.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.email.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">Email Address *</label>
+        {{ form.email }}
+        {% if form.email.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.role.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">Role *</label>
+        {{ form.role }}
+        {% if form.role.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.role.errors.0 }}</p>{% endif %}
+      </div>
+      {% if form.password %}
+        <div>
+          <label for="{{ form.password.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">Temporary Password *</label>
+          {{ form.password }}
+          {% if form.password.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.password.errors.0 }}</p>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="pt-1">
+      <label class="inline-flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+        {{ form.is_active }}
+        <span>Account is active (can sign in)</span>
+      </label>
+      {% if form.is_active.errors %}<p class="mt-1 text-xs text-rose-300">{{ form.is_active.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="pt-4 border-t border-white/10 flex items-center justify-end gap-3">
+      <a href="{% url 'dashboard:user_list' %}" class="btn-ghost text-sm">Cancel</a>
+      <button type="submit" class="btn-primary text-sm">
+        {% if is_edit %}Save Changes{% else %}Create User{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

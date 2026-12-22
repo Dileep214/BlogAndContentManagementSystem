@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard — BlogCMS{% endblock %}</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F5F4F1',
+            ink: '#1F1F1D',
+            charcoal: '#2D2D2B',
+            stone: '#9C948A',
+            primary: {
+              DEFAULT: '#E86C24',
+              deep: '#C84E1B',
+            },
+            accent: '#E86C24',
+          },
+          borderRadius: {
+            '2xl': '1.25rem',
+            '3xl': '1.75rem',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Design Tokens -->
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}?v=8">
+  {% block extra_css %}{% endblock %}
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body class="blogcms-body antialiased selection:bg-[#E86C24]/20 selection:text-[#1F1F1D]"
+      x-data="{ sidebarOpen: false }">
+  <div class="min-h-screen flex">
+    <!-- Mobile backdrop -->
+    <div x-show="sidebarOpen"
+         x-cloak
+         x-transition.opacity
+         @click="sidebarOpen = false"
+         class="fixed inset-0 z-30 bg-black/35 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- Sidebar -->
+    {% include 'partials/_sidebar.html' %}
+
+    <!-- Main column -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <header class="sticky top-0 z-20 h-16 glass-nav flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile sidebar hamburger -->
+          <button type="button"
+                  @click="sidebarOpen = true"
+                  class="lg:hidden glass-icon-btn h-10 w-10 rounded-full text-[#1F1F1D]"
+                  aria-label="Open sidebar">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+
+          <div class="min-w-0">
+            <h1 class="truncate text-base sm:text-lg font-semibold text-[#1F1F1D]">
+              {% block page_title %}Dashboard{% endblock %}
+            </h1>
+          </div>
+        </div>
+
+        {% include 'partials/_topbar.html' %}
+      </header>
+
+      <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
+        {% include 'partials/_messages.html' %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

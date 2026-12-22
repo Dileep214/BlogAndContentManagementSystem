@@ -1,0 +1,342 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ page_heading }} — BlogCMS{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block extra_css %}
+  <!-- Quill 2 Rich Text Editor -->
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<form method="post"
+      enctype="multipart/form-data"
+      id="postEditorForm"
+      class="space-y-6"
+      novalidate>
+  {% csrf_token %}
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">{{ page_heading }}</h2>
+      <p class="mt-1 text-sm text-slate-400">
+        {% if is_edit %}
+          Editing <span class="text-slate-200 font-medium">&ldquo;{{ object.title }}&rdquo;</span>
+        {% else %}
+          Write, optimize, and publish a new article
+        {% endif %}
+      </p>
+    </div>
+    <a href="{% url 'dashboard:post_list' %}" class="btn-ghost !py-2 !px-4 text-sm self-start sm:self-auto">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>Back to Blogs</span>
+    </a>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-rose-400/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main 2-column layout (Screen 6) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Title, Rich Editor, SEO Settings -->
+    <div class="lg:col-span-8 space-y-5">
+      <div class="glass-card p-5 sm:p-6 space-y-5">
+        <!-- Title -->
+        <div>
+          <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-slate-200 mb-2">
+            Title <span class="text-rose-400">*</span>
+          </label>
+          {{ form.title }}
+          {% if form.title.errors %}
+            <p class="mt-1.5 text-xs text-rose-300">{{ form.title.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Rich Text Content (Quill 2) -->
+        <div>
+          <label for="quillEditor" class="block text-sm font-medium text-slate-200 mb-2">
+            Content <span class="text-rose-400">*</span>
+          </label>
+          <div class="blogcms-quill">
+            <div id="quillEditor"></div>
+          </div>
+          {{ form.content }}
+          {% if form.content.errors %}
+            <p class="mt-1.5 text-xs text-rose-300">{{ form.content.errors.0 }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Collapsible SEO Settings Card -->
+      <div class="glass-card overflow-hidden"
+           x-data="{ seoOpen: {% if form.meta_title.errors or form.meta_description.errors or object.meta_title or object.meta_description %}true{% else %}false{% endif %}, metaTitleLen: {{ form.meta_title.value|default:''|length }}, metaDescLen: {{ form.meta_description.value|default:''|length }} }">
+        <button type="button"
+                @click="seoOpen = !seoOpen"
+                class="w-full flex items-center justify-between px-5 sm:px-6 py-4 text-left hover:bg-white/[0.03] transition-colors"
+                :aria-expanded="seoOpen.toString()">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path stroke-linecap="round" d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-semibold text-white">SEO Settings</h3>
+              <p class="text-[11px] text-slate-400">Meta title &amp; search description (optional)</p>
+            </div>
+          </div>
+          <svg class="h-4 w-4 text-slate-400 transition-transform duration-200"
+               :class="seoOpen && 'rotate-180'"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+
+        <div x-show="seoOpen" x-cloak x-transition class="border-t border-white/10 px-5 sm:px-6 py-5 space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="{{ form.meta_title.id_for_label }}" class="text-xs font-medium text-slate-300">Meta Title</label>
+              <span class="text-[11px] text-slate-500" x-text="metaTitleLen + '/70'">0/70</span>
+            </div>
+            <input type="text"
+                   name="{{ form.meta_title.html_name }}"
+                   id="{{ form.meta_title.id_for_label }}"
+                   value="{{ form.meta_title.value|default:'' }}"
+                   maxlength="70"
+                   placeholder="SEO title (up to 70 characters)"
+                   @input="metaTitleLen = $event.target.value.length"
+                   class="glass-input text-sm">
+            {% if form.meta_title.errors %}
+              <p class="mt-1 text-xs text-rose-300">{{ form.meta_title.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="{{ form.meta_description.id_for_label }}" class="text-xs font-medium text-slate-300">Meta Description</label>
+              <span class="text-[11px] text-slate-500" x-text="metaDescLen + '/160'">0/160</span>
+            </div>
+            <textarea name="{{ form.meta_description.html_name }}"
+                      id="{{ form.meta_description.id_for_label }}"
+                      rows="3"
+                      maxlength="160"
+                      placeholder="Brief description shown in search engine results (up to 160 characters)"
+                      @input="metaDescLen = $event.target.value.length"
+                      class="glass-input text-sm">{{ form.meta_description.value|default:'' }}</textarea>
+            {% if form.meta_description.errors %}
+              <p class="mt-1 text-xs text-rose-300">{{ form.meta_description.errors.0 }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Featured Image, Category, Status/Schedule, Tags -->
+    <div class="lg:col-span-4 space-y-5">
+      <!-- Featured Image Preview & Upload -->
+      <div class="glass-card p-5 space-y-4"
+           x-data="{
+             previewUrl: '{% if is_edit and object.featured_image %}{{ object.featured_image.url }}{% endif %}',
+             handleFile(event) {
+               const file = event.target.files[0];
+               if (file) {
+                 this.previewUrl = URL.createObjectURL(file);
+               }
+             }
+           }">
+        <h3 class="text-sm font-semibold text-white">Featured Image</h3>
+
+        <div class="relative aspect-video w-full overflow-hidden rounded-2xl border border-black/5 bg-[#F0EFEB] flex items-center justify-center">
+          <img x-show="previewUrl"
+               x-cloak
+               :src="previewUrl"
+               alt="Featured image preview"
+               class="h-full w-full object-cover">
+          <div x-show="!previewUrl" class="text-center p-4 text-slate-400">
+            <svg class="mx-auto h-9 w-9 text-indigo-300/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <path d="m21 15-5-5L5 21"></path>
+            </svg>
+            <p class="mt-2 text-xs">No cover image selected</p>
+          </div>
+        </div>
+
+        <input type="file"
+               name="{{ form.featured_image.html_name }}"
+               id="{{ form.featured_image.id_for_label }}"
+               accept="image/jpeg,image/png,image/webp,image/gif"
+               @change="handleFile($event)"
+               class="hidden">
+
+        <label for="{{ form.featured_image.id_for_label }}"
+               class="btn-ghost w-full text-sm cursor-pointer">
+          <svg class="h-4 w-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span x-text="previewUrl ? 'Change Image' : 'Upload Image'">Upload Image</span>
+        </label>
+
+        {% if is_edit and object.featured_image %}
+          <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+            <input type="checkbox"
+                   name="featured_image-clear"
+                   id="featured_image-clear_id"
+                   class="h-3.5 w-3.5 rounded border-white/20 bg-white/5 text-rose-500">
+            <span>Remove current image on save</span>
+          </label>
+        {% endif %}
+
+        <p class="text-[11px] text-slate-500">JPG, PNG, WebP, or GIF · Max 5 MB</p>
+        {% if form.featured_image.errors %}
+          <p class="text-xs text-rose-300">{{ form.featured_image.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Category & Publishing Details -->
+      <div class="glass-card p-5 space-y-4">
+        <div>
+          <label for="{{ form.category.id_for_label }}" class="block text-sm font-semibold text-white mb-2">
+            Categories
+          </label>
+          {{ form.category }}
+          {% if form.category.errors %}
+            <p class="mt-1 text-xs text-rose-300">{{ form.category.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.status.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Status
+          </label>
+          {{ form.status }}
+        </div>
+
+        <div>
+          <label for="{{ form.published_at.id_for_label }}" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Publish Date <span class="text-slate-500">(optional / scheduling)</span>
+          </label>
+          {{ form.published_at }}
+          {% if form.published_at.errors %}
+            <p class="mt-1 text-xs text-rose-300">{{ form.published_at.errors.0 }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Interactive Tag Chip Input -->
+      <div class="glass-card p-5 space-y-3"
+           x-data="{
+             tags: '{{ form.tags_input.value|default:''|escapejs }}'.split(',').map(t => t.trim()).filter(Boolean),
+             draft: '',
+             addTag() {
+               const cleaned = this.draft.replace(/,/g, '').trim().toLowerCase();
+               if (cleaned && !this.tags.includes(cleaned)) {
+                 this.tags.push(cleaned);
+               }
+               this.draft = '';
+             },
+             removeTag(idx) {
+               this.tags.splice(idx, 1);
+             }
+           }">
+        <label for="tagChipInput" class="block text-sm font-semibold text-white">Tags</label>
+
+        <input type="hidden" name="tags_input" :value="tags.join(',')">
+
+        <div class="flex flex-wrap gap-1.5 min-h-[2rem]">
+          <template x-for="(tag, idx) in tags" :key="tag">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#2D2D2B] px-3 py-1 text-xs font-medium text-white">
+              <span x-text="tag"></span>
+              <button type="button"
+                      @click="removeTag(idx)"
+                      class="text-white/70 hover:text-[#F4A261] leading-none"
+                      :aria-label="'Remove tag ' + tag">×</button>
+            </span>
+          </template>
+          <span x-show="tags.length === 0" class="text-xs text-slate-500 py-1">No tags added yet</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text"
+                 id="tagChipInput"
+                 x-model="draft"
+                 @keydown.enter.prevent="addTag()"
+                 @keydown.,.prevent="addTag()"
+                 placeholder="Type tag & press Enter..."
+                 class="glass-input !py-2 text-xs flex-1">
+          <button type="button" @click="addTag()" class="btn-ghost !py-2 !px-3 text-xs shrink-0">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div class="glass-card px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+    <a href="{% url 'dashboard:post_list' %}" class="btn-ghost text-sm">Cancel</a>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button type="submit" name="action" value="draft" class="btn-ghost text-sm">
+        Save Draft
+      </button>
+      <button type="submit" name="action" value="schedule" class="btn-ghost !border-indigo-400/40 !text-indigo-200 hover:!bg-indigo-500/20 text-sm">
+        Schedule
+      </button>
+      <button type="submit" name="action" value="publish" class="btn-primary text-sm">
+        Publish Post
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const editorEl = document.getElementById('quillEditor');
+    const hiddenInput = document.getElementById('id_content');
+    const form = document.getElementById('postEditorForm');
+    if (!editorEl || !hiddenInput || typeof Quill === 'undefined') return;
+
+    const quill = new Quill(editorEl, {
+      theme: 'snow',
+      placeholder: 'Start writing your blog content...',
+      modules: {
+        toolbar: [
+          [{ header: [2, 3, false] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          ['blockquote', 'code-block'],
+          [{ list: 'ordered' }, { list: 'bullet' }],
+          ['link'],
+          ['clean'],
+        ],
+      },
+    });
+
+    if (hiddenInput.value && hiddenInput.value.trim()) {
+      quill.clipboard.dangerouslyPasteHTML(hiddenInput.value);
+    }
+
+    const syncContent = () => {
+      const html = quill.root.innerHTML;
+      hiddenInput.value = html === '<p><br></p>' ? '' : html;
+    };
+
+    quill.on('text-change', syncContent);
+    if (form) {
+      form.addEventListener('submit', syncContent);
+    }
+  });
+</script>
+{% endblock %}

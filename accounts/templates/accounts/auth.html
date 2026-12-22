@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% load socialaccount %}
+
+{% block title %}Sign In — BlogCMS{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block flash_messages %}{% endblock %}
+
+{% block content %}
+<div class="relative min-h-screen flex flex-col items-center justify-center px-4 py-12 overflow-hidden">
+  <!-- Subtle warm ambient orbs matching light editorial theme -->
+  <div class="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[#E86C24]/18 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#9C948A]/22 blur-3xl"></div>
+  <div class="pointer-events-none absolute top-1/3 right-1/4 h-72 w-72 rounded-full bg-[#F4A261]/15 blur-3xl"></div>
+
+  <!-- Back to home -->
+  <a href="{% url 'blog:home' %}"
+     class="glass-panel absolute left-5 top-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-slate-200 hover:text-white hover:border-indigo-300/40 transition-colors">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"></path>
+    </svg>
+    <span>Back to Blog</span>
+  </a>
+
+  <div class="relative z-10 w-full max-w-md"
+       x-data="{ tab: '{{ active_tab|default:'login' }}', showLoginPw: false, showRegPw1: false, showRegPw2: false }">
+    <div class="glass-card p-7 sm:p-9 space-y-6">
+      <!-- Brand -->
+      <div class="text-center space-y-2">
+        <div class="flex flex-col items-center justify-center gap-2">
+          {% include 'partials/_brand_icon.html' with class='h-12 w-12 drop-shadow-[0_8px_18px_rgba(232,108,36,0.35)]' %}
+          <span class="text-sm font-semibold tracking-wide text-slate-200">BlogCMS</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white"
+            x-text="tab === 'login' ? 'Welcome Back!' : 'Create Account'">
+          Welcome Back!
+        </h1>
+        <p class="text-sm text-slate-400"
+           x-text="tab === 'login' ? 'Sign in to your account' : 'Join BlogCMS to publish and engage'">
+          Sign in to your account
+        </p>
+      </div>
+
+      {% include 'partials/_messages.html' %}
+
+      <!-- Segmented Login / Register tabs -->
+      <div class="auth-tab-shell grid grid-cols-2 gap-1">
+        <button type="button"
+                @click="tab = 'login'"
+                :class="tab === 'login' ? 'auth-tab-active' : 'text-slate-400 hover:text-white'"
+                class="rounded-full py-2.5 text-sm font-semibold transition-all">
+          Login
+        </button>
+        <button type="button"
+                @click="tab = 'register'"
+                :class="tab === 'register' ? 'auth-tab-active' : 'text-slate-400 hover:text-white'"
+                class="rounded-full py-2.5 text-sm font-semibold transition-all">
+          Register
+        </button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form x-show="tab === 'login'"
+            x-cloak
+            action="{% url 'accounts:login' %}"
+            method="post"
+            class="space-y-4">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+        {% if login_form.non_field_errors %}
+          <div class="rounded-xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
+            {% for error in login_form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Email / Username -->
+        <div class="space-y-1.5">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+            <input type="text"
+                   name="username"
+                   value="{{ login_form.username.value|default:'' }}"
+                   placeholder="Email Address"
+                   autocomplete="username"
+                   required
+                   class="glass-input !rounded-full !pl-11 !pr-4 !py-3 text-sm">
+          </div>
+          {% if login_form.username.errors %}
+            <p class="px-3 text-xs text-rose-300">{{ login_form.username.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Password with show/hide toggle -->
+        <div class="space-y-1.5">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="11" x="3" y="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input :type="showLoginPw ? 'text' : 'password'"
+                   type="password"
+                   name="password"
+                   placeholder="Password"
+                   autocomplete="current-password"
+                   required
+                   class="glass-input !rounded-full !pl-11 !pr-11 !py-3 text-sm">
+            <button type="button"
+                    @click="showLoginPw = !showLoginPw"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                    :aria-label="showLoginPw ? 'Hide password' : 'Show password'">
+              <svg x-show="!showLoginPw" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg x-show="showLoginPw" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                <line x1="2" x2="22" y1="2" y2="22"></line>
+              </svg>
+            </button>
+          </div>
+          {% if login_form.password.errors %}
+            <p class="px-3 text-xs text-rose-300">{{ login_form.password.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Remember me & Forgot password -->
+        <div class="flex items-center justify-between px-1 text-xs">
+          <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+            {{ login_form.remember_me }}
+            <span>Remember me</span>
+          </label>
+          <a href="{% url 'accounts:password_reset' %}" class="font-medium text-cyan-400 hover:text-cyan-300 transition-colors">
+            Forgot password?
+          </a>
+        </div>
+
+        <button type="submit" class="btn-primary w-full !rounded-full !py-3 text-sm">
+          Sign In
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form x-show="tab === 'register'"
+            x-cloak
+            action="{% url 'accounts:register' %}"
+            method="post"
+            class="space-y-3.5">
+        {% csrf_token %}
+
+        {% if register_form.non_field_errors %}
+          <div class="rounded-xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
+            {% for error in register_form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="space-y-1">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M20 21a8 8 0 0 0-16 0"></path>
+            </svg>
+            {{ register_form.full_name }}
+          </div>
+          {% if register_form.full_name.errors %}<p class="px-3 text-xs text-rose-300">{{ register_form.full_name.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="space-y-1">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+            {{ register_form.email }}
+          </div>
+          {% if register_form.email.errors %}<p class="px-3 text-xs text-rose-300">{{ register_form.email.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="space-y-1">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path>
+            </svg>
+            {{ register_form.username }}
+          </div>
+          {% if register_form.username.errors %}<p class="px-3 text-xs text-rose-300">{{ register_form.username.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="space-y-1">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="11" x="3" y="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input :type="showRegPw1 ? 'text' : 'password'"
+                   type="password"
+                   name="password1"
+                   placeholder="Create Password"
+                   autocomplete="new-password"
+                   required
+                   class="glass-input !rounded-full !pl-11 !pr-11 !py-3 text-sm">
+            <button type="button"
+                    @click="showRegPw1 = !showRegPw1"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    aria-label="Toggle password visibility">
+              <svg x-show="!showRegPw1" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg x-show="showRegPw1" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                <line x1="2" x2="22" y1="2" y2="22"></line>
+              </svg>
+            </button>
+          </div>
+          {% if register_form.password1.errors %}<p class="px-3 text-xs text-rose-300">{{ register_form.password1.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="space-y-1">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="11" x="3" y="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input :type="showRegPw2 ? 'text' : 'password'"
+                   type="password"
+                   name="password2"
+                   placeholder="Confirm Password"
+                   autocomplete="new-password"
+                   required
+                   class="glass-input !rounded-full !pl-11 !pr-11 !py-3 text-sm">
+            <button type="button"
+                    @click="showRegPw2 = !showRegPw2"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    aria-label="Toggle confirm password visibility">
+              <svg x-show="!showRegPw2" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg x-show="showRegPw2" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                <line x1="2" x2="22" y1="2" y2="22"></line>
+              </svg>
+            </button>
+          </div>
+          {% if register_form.password2.errors %}<p class="px-3 text-xs text-rose-300">{{ register_form.password2.errors.0 }}</p>{% endif %}
+        </div>
+
+        <button type="submit" class="btn-primary w-full !rounded-full !py-3 text-sm">
+          Create Account
+        </button>
+      </form>
+
+      <!-- Divider + Disabled OAuth UI (v1) -->
+      <div class="space-y-4 pt-1">
+        <div class="relative flex items-center justify-center">
+          <div class="w-full border-t border-white/10"></div>
+          <span class="glass-panel px-3 py-0.5 text-xs text-slate-300 whitespace-nowrap rounded-full">or continue with</span>
+          <div class="w-full border-t border-white/10"></div>
+        </div>
+
+        <div class="flex items-center justify-center gap-4">
+          <form method="post" action="{% provider_login_url 'google' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+            {% csrf_token %}
+            <button type="submit"
+                    title="Continue with Google"
+                    aria-label="Continue with Google"
+                    class="glass-icon-btn h-11 w-11 rounded-full cursor-pointer">
+              <svg class="h-5 w-5" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.45c-.24 1.26-.96 2.32-2.04 3.04l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.47 0-.72-.06-1.41-.19-2.03H12Z"/>
+                <path fill="#34A853" d="M12 22c2.74 0 5.04-.91 6.72-2.46l-3.3-2.56c-.91.61-2.08.97-3.42.97-2.63 0-4.86-1.77-5.65-4.16H2.94v2.62A10 10 0 0 0 12 22Z"/>
+                <path fill="#FBBC05" d="M6.35 13.79A6 6 0 0 1 6.04 12c0-.62.11-1.22.31-1.79V7.59H2.94A10 10 0 0 0 2 12c0 1.61.39 3.13 1.07 4.41l3.28-2.62Z"/>
+                <path fill="#4285F4" d="M12 6.05c1.49 0 2.83.51 3.88 1.52l2.91-2.91C17.04 3.02 14.74 2 12 2A10 10 0 0 0 2.94 7.59l3.41 2.62C7.14 7.82 9.37 6.05 12 6.05Z"/>
+              </svg>
+            </button>
+          </form>
+
+          <button type="button"
+                  disabled
+                  title="GitHub sign-in coming soon"
+                  aria-label="Continue with GitHub (coming soon)"
+                  class="glass-icon-btn h-11 w-11 rounded-full text-white opacity-70 cursor-not-allowed">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2A10 10 0 0 0 8.84 21.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 12 2Z"/>
+            </svg>
+          </button>
+
+          <button type="button"
+                  disabled
+                  title="Microsoft sign-in coming soon"
+                  aria-label="Continue with Microsoft (coming soon)"
+                  class="glass-icon-btn h-11 w-11 rounded-full opacity-70 cursor-not-allowed">
+            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24">
+              <path fill="#F25022" d="M2 2h9.5v9.5H2z"/>
+              <path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/>
+              <path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/>
+              <path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer switch prompt -->
+      <p class="text-center text-xs text-slate-400">
+        <template x-if="tab === 'login'">
+          <span>Don't have an account?
+            <button type="button" @click="tab = 'register'" class="font-semibold text-cyan-400 hover:text-cyan-300">Register here</button>
+          </span>
+        </template>
+        <template x-if="tab === 'register'">
+          <span>Already have an account?
+            <button type="button" @click="tab = 'login'" class="font-semibold text-cyan-400 hover:text-cyan-300">Sign in here</button>
+          </span>
+        </template>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

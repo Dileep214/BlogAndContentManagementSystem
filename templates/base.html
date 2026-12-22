@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BlogCMS — Discover Ideas, Read Inspiring Blogs{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}BlogCMS is a modern blog and content management platform built with Django and Tailwind CSS.{% endblock %}">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F5F4F1',
+            ink: '#1F1F1D',
+            charcoal: '#2D2D2B',
+            stone: '#9C948A',
+            primary: {
+              DEFAULT: '#E86C24',
+              deep: '#C84E1B',
+            },
+            accent: '#E86C24',
+          },
+          borderRadius: {
+            '2xl': '1.25rem',
+            '3xl': '1.75rem',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Design Tokens -->
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}?v=8">
+  {% block extra_css %}{% endblock %}
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body class="blogcms-body flex flex-col antialiased selection:bg-[#E86C24]/20 selection:text-[#1F1F1D]">
+  {% block navbar %}{% include 'partials/_navbar.html' %}{% endblock %}
+
+  <main class="flex-1">
+    {% block flash_messages %}
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {% include 'partials/_messages.html' %}
+      </div>
+    {% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}{% include 'partials/_footer.html' %}{% endblock %}
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

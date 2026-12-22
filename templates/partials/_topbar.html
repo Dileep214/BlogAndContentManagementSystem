@@ -1,0 +1,20 @@
+<div class="flex items-center gap-3 shrink-0">
+  {% if user.is_authenticated %}
+    <div class="hidden sm:flex items-center gap-2.5 rounded-full glass-panel pl-1.5 pr-3 py-1">
+      {% if user.avatar %}
+        <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}" class="h-6 w-6 rounded-full object-cover">
+      {% else %}
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-[10px] font-bold text-white">
+          {{ user.initials }}
+        </span>
+      {% endif %}
+      <span class="text-xs font-medium text-slate-200">{{ user.first_name|default:user.username }}</span>
+    </div>
+  {% endif %}
+  <a href="/dashboard/posts/new/" class="btn-primary !py-2 !px-4 text-xs sm:text-sm">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" d="M12 5v14M5 12h14"></path>
+    </svg>
+    <span>Create New Post</span>
+  </a>
+</div>

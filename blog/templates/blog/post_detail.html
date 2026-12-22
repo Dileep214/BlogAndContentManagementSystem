@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if post.meta_title %}{{ post.meta_title }}{% else %}{{ post.title }} — BlogCMS{% endif %}{% endblock %}
+{% block meta_description %}{{ post.meta_description|default:post.plain_text|truncatewords:25 }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  <!-- Back link -->
+  <div class="flex items-center justify-between gap-4">
+    <a href="{% url 'blog:home' %}#featured" class="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>Back to Articles</span>
+    </a>
+    {% if post.status != 'published' %}
+      <span class="badge {{ post.status_badge_class }}">Preview: {{ post.get_status_display }}</span>
+    {% endif %}
+  </div>
+
+  <!-- Hero Image (Screen 2) -->
+  <div class="glass-card overflow-hidden">
+    {% if post.featured_image %}
+      <div class="relative aspect-[16/7] min-h-[240px] max-h-[420px] w-full overflow-hidden bg-slate-900">
+        <img src="{{ post.featured_image.url }}"
+             alt="{{ post.title }}"
+             class="h-full w-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0B1020]/70 via-transparent to-transparent"></div>
+      </div>
+    {% endif %}
+
+    <div class="p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        {% if post.category %}
+          <a href="{% url 'blog:home' %}?category={{ post.category.slug }}#featured"
+             class="badge-category badge-cat-{{ post.category.slug }}">
+            {{ post.category.name }}
+          </a>
+        {% endif %}
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+        {{ post.title }}
+      </h1>
+
+      <!-- Meta + Share Bar -->
+      <div class="flex flex-col gap-4 pt-3 border-t border-white/10 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-300">
+          <div class="flex items-center gap-2">
+            {% if post.author.avatar %}
+              <img src="{{ post.author.avatar.url }}" alt="{{ post.author.display_name }}" class="h-7 w-7 rounded-full object-cover ring-1 ring-white/20">
+            {% else %}
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-[11px] font-bold text-white">
+                {{ post.author.initials }}
+              </span>
+            {% endif %}
+            <span class="font-medium text-white">{{ post.author.display_name }}</span>
+          </div>
+          <span class="text-slate-600">|</span>
+          <span class="inline-flex items-center gap-1.5 text-slate-400">
+            <svg class="h-4 w-4 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+              <path d="M16 2v4M8 2v4M3 10h18"></path>
+            </svg>
+            {{ post.published_at|default:post.created_at|date:"M d, Y" }}
+          </span>
+          <span class="text-slate-600">|</span>
+          <span class="inline-flex items-center gap-1.5 text-slate-400">
+            <svg class="h-4 w-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" d="M12 7v5l3 2"></path>
+            </svg>
+            {{ post.read_time }} min read
+          </span>
+          <span class="text-slate-600">|</span>
+          <span class="inline-flex items-center gap-1.5 text-slate-400">
+            <svg class="h-4 w-4 text-violet-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            {{ post.view_count }} views
+          </span>
+        </div>
+
+        <!-- Share buttons -->
+        <div class="flex items-center gap-2" x-data="{ copied: false }">
+          <span class="text-xs font-medium text-slate-400 mr-1">Share:</span>
+          <a href="https://twitter.com/intent/tweet?url={{ share_url|urlencode }}&text={{ post.title|urlencode }}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="glass-icon-btn h-8 w-8 rounded-full text-slate-200 hover:text-white"
+             title="Share on X"
+             aria-label="Share on X">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+            </svg>
+          </a>
+          <a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="glass-icon-btn h-8 w-8 rounded-full text-slate-200 hover:text-white"
+             title="Share on Facebook"
+             aria-label="Share on Facebook">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z"></path>
+            </svg>
+          </a>
+          <button type="button"
+                  @click="navigator.clipboard.writeText('{{ share_url|escapejs }}'); copied = true; setTimeout(() => copied = false, 2000)"
+                  class="glass-icon-btn h-8 rounded-full px-2.5 text-slate-200 hover:text-cyan-300 gap-1 text-xs"
+                  title="Copy link"
+                  aria-label="Copy link">
+            <svg x-show="!copied" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <svg x-show="copied" x-cloak class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"></path>
+            </svg>
+            <span x-show="copied" x-cloak class="text-emerald-300">Copied</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content + Sidebar (Screen 2) -->
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
+    <!-- Article body -->
+    <article class="lg:col-span-8 space-y-8">
+      <div class="glass-card p-6 sm:p-8">
+        <div class="prose-blogcms">
+          {{ rendered_content }}
+        </div>
+
+        {% if post.tags.all %}
+          <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Tags:</span>
+            {% for tag in post.tags.all %}
+              <a href="{% url 'blog:home' %}?tag={{ tag.slug }}#featured"
+                 class="glass-page-btn rounded-full px-3 py-1 text-xs font-medium hover:text-cyan-300">
+                #{{ tag.name }}
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Basic Comments section -->
+      <section id="comments" class="glass-card p-6 sm:p-8 space-y-6 scroll-mt-24">
+        <h2 class="section-accent text-lg font-bold text-white">
+          Comments ({{ approved_comments|length }})
+        </h2>
+
+        {% if post.status == 'published' %}
+          {% if user.is_authenticated %}
+            <form action="{% url 'blog:comment' post.slug %}" method="post" class="space-y-3">
+              {% csrf_token %}
+              {{ comment_form.body }}
+              <div class="flex justify-end">
+                <button type="submit" class="btn-primary !py-2 !px-5 text-sm">Post Comment</button>
+              </div>
+            </form>
+          {% else %}
+            <div class="glass-panel rounded-xl p-4 text-sm text-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <span>Sign in to join the conversation.</span>
+              <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn-primary !py-1.5 !px-4 text-xs">Sign In</a>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        {% if approved_comments %}
+          <div class="space-y-4 pt-2">
+            {% for comment in approved_comments %}
+              <div class="glass-panel rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    {% if comment.user.avatar %}
+                      <img src="{{ comment.user.avatar.url }}" alt="{{ comment.user.display_name }}" class="h-7 w-7 rounded-full object-cover">
+                    {% else %}
+                      <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-indigo-500/40 text-[11px] font-bold text-white">
+                        {{ comment.user.initials }}
+                      </span>
+                    {% endif %}
+                    <span class="text-sm font-semibold text-white">{{ comment.user.display_name }}</span>
+                  </div>
+                  <span class="text-xs text-slate-500">{{ comment.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p class="text-sm text-slate-300 leading-relaxed">{{ comment.body }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">No comments yet. Be the first to share a thought!</p>
+        {% endif %}
+      </section>
+    </article>
+
+    <!-- Sticky Right Sidebar (TOC + Subscribe card matching Screen 2) -->
+    <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+      {% if toc_items %}
+        <div class="glass-card p-6 space-y-4">
+          <h2 class="text-base font-bold text-white">Table of Contents</h2>
+          <nav aria-label="Table of Contents" class="space-y-2">
+            {% for item in toc_items %}
+              <a href="#{{ item.id }}"
+                 class="flex items-start gap-2.5 text-sm text-slate-300 hover:text-cyan-300 transition-colors {% if item.level == 3 %}pl-5 text-xs text-slate-400{% endif %}">
+                <span class="mt-2 h-1.5 w-1.5 rounded-full {% if item.level == 2 %}bg-[#C04A2F]{% else %}bg-[#F3E9D2]/80{% endif %} shrink-0"></span>
+                <span class="leading-snug">{{ item.text }}</span>
+              </a>
+            {% endfor %}
+          </nav>
+        </div>
+      {% endif %}
+
+      <!-- Keep Learning! Subscribe card (signature charcoal action card) -->
+      <div class="dark-action-card p-6 text-center space-y-4">
+        <div class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#ED7731] to-[#CF541E] shadow-lg shadow-[#E86C24]/40">
+          <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"></path>
+            <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"></path>
+            <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path>
+            <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>
+          </svg>
+        </div>
+        <div class="space-y-1.5">
+          <h3 class="text-lg font-semibold text-white">Keep Learning!</h3>
+          <p class="text-xs text-white/70 leading-relaxed">Subscribe to our blog for the latest updates and tutorials.</p>
+        </div>
+        <form action="{% url 'blog:subscribe' %}" method="post" class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          {{ subscribe_form.email }}
+          <button type="submit" class="btn-primary w-full !py-2.5 text-sm">Subscribe</button>
+        </form>
+      </div>
+
+      {% if related_posts %}
+        <div class="glass-card p-6 space-y-4">
+          <h2 class="text-base font-bold text-white">More to Read</h2>
+          <div class="space-y-3">
+            {% for rp in related_posts %}
+              <a href="{{ rp.get_absolute_url }}" class="flex items-center gap-3 rounded-xl p-2 -mx-2 hover:bg-white/5 transition-colors">
+                {% if rp.featured_image %}
+                  <img src="{{ rp.featured_image.url }}" alt="{{ rp.title }}" class="h-12 w-16 rounded-lg object-cover shrink-0">
+                {% else %}
+                  <div class="h-12 w-16 rounded-lg bg-slate-800 shrink-0"></div>
+                {% endif %}
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold text-slate-100">{{ rp.title }}</p>
+                  <p class="text-xs text-slate-400">{{ rp.published_at|date:"M d, Y" }}</p>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
