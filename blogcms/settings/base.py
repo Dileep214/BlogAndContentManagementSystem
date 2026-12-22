@@ -1,7 +1,10 @@
 """Base settings shared across all environments."""
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -52,6 +55,7 @@ SITE_ID = 1
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -83,17 +87,34 @@ TEMPLATES = [
 WSGI_APPLICATION = 'blogcms.wsgi.application'
 ASGI_APPLICATION = 'blogcms.asgi.application'
 
-# Database (SQLite, path configurable via env)
-_db_path = Path(os.environ.get('DJANGO_DB_PATH', 'db.sqlite3'))
-if not _db_path.is_absolute():
-    _db_path = BASE_DIR / _db_path
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': _db_path,
+# Database (DATABASE_URL for Postgres in production; SQLite locally or ephemeral /tmp copy on Vercel)
+_database_url = os.environ.get('DATABASE_URL', '').strip()
+if _database_url:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            _database_url,
+            conn_max_age=600,
+            ssl_require=not DEBUG,
+        )
     }
-}
+else:
+    _db_path = Path(os.environ.get('DJANGO_DB_PATH', 'db.sqlite3'))
+    if not _db_path.is_absolute():
+        _db_path = BASE_DIR / _db_path
+
+    # Vercel serverless filesystem is read-only outside temp storage (/tmp on Linux).
+    if os.environ.get('VERCEL'):
+        _tmp_db = Path(tempfile.gettempdir()) / 'db.sqlite3'
+        if _db_path.exists() and not _tmp_db.exists():
+            shutil.copy2(_db_path, _tmp_db)
+        _db_path = _tmp_db
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': _db_path,
+        }
+    }
 
 # Custom user & authentication
 AUTH_USER_MODEL = 'accounts.User'
@@ -149,17 +170,22 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
-# Static files
+# Static files (WhiteNoise serves static assets efficiently on Vercel)
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
 
-# Media uploads
+# Media uploads (use temp storage on Vercel when running without cloud object storage)
 MEDIA_URL = '/media/'
-_media_root = Path(os.environ.get('DJANGO_MEDIA_ROOT', 'media'))
-if not _media_root.is_absolute():
-    _media_root = BASE_DIR / _media_root
-MEDIA_ROOT = _media_root
+if os.environ.get('VERCEL') and not os.environ.get('DJANGO_MEDIA_ROOT'):
+    MEDIA_ROOT = Path(tempfile.gettempdir()) / 'media'
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+else:
+    _media_root = Path(os.environ.get('DJANGO_MEDIA_ROOT', 'media'))
+    if not _media_root.is_absolute():
+        _media_root = BASE_DIR / _media_root
+    MEDIA_ROOT = _media_root
 
 # Upload limits (matches 5 MB image validator + small form overhead)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
