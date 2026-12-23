@@ -1,6 +1,5 @@
 """Base settings shared across all environments."""
 import os
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -87,27 +86,36 @@ TEMPLATES = [
 WSGI_APPLICATION = 'blogcms.wsgi.application'
 ASGI_APPLICATION = 'blogcms.asgi.application'
 
-# Database (DATABASE_URL for Postgres in production; SQLite locally or ephemeral /tmp copy on Vercel)
+# Production requires PostgreSQL. Local development and Vercel previews use SQLite.
 _database_url = os.environ.get('DATABASE_URL', '').strip()
-if _database_url:
+_django_env = os.environ.get('DJANGO_ENV', 'dev').strip().lower()
+_vercel_env = os.environ.get('VERCEL_ENV', '').strip().lower()
+_is_production = _vercel_env == 'production' or (
+    _django_env == 'prod' and _vercel_env != 'preview'
+)
+
+if _database_url and (_is_production or _django_env == 'prod'):
+    _database_config = dj_database_url.parse(
+        _database_url,
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
+    if _is_production and _database_config['ENGINE'] != 'django.db.backends.postgresql':
+        raise ImproperlyConfigured('Production DATABASE_URL must use PostgreSQL.')
     DATABASES = {
-        'default': dj_database_url.parse(
-            _database_url,
-            conn_max_age=600,
-            ssl_require=not DEBUG,
-        )
+        'default': _database_config,
     }
+elif _is_production:
+    raise ImproperlyConfigured(
+        'DATABASE_URL must be set to a persistent PostgreSQL database in production.'
+    )
 else:
     _db_path = Path(os.environ.get('DJANGO_DB_PATH', 'db.sqlite3'))
     if not _db_path.is_absolute():
         _db_path = BASE_DIR / _db_path
 
-    # Vercel serverless filesystem is read-only outside temp storage (/tmp on Linux).
     if os.environ.get('VERCEL'):
-        _tmp_db = Path(tempfile.gettempdir()) / 'db.sqlite3'
-        if _db_path.exists() and not _tmp_db.exists():
-            shutil.copy2(_db_path, _tmp_db)
-        _db_path = _tmp_db
+        _db_path = Path(tempfile.gettempdir()) / 'db.sqlite3'
 
     DATABASES = {
         'default': {

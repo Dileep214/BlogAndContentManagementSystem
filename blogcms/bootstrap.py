@@ -1,6 +1,7 @@
-"""Ephemeral SQLite + demo media bootstrap for Vercel serverless cold starts.
+"""Ephemeral SQLite + demo media bootstrap for Vercel preview deployments.
 
-Only runs when `VERCEL` is set and no external `DATABASE_URL` is configured.
+Production requires `DATABASE_URL`; this bootstrap is only for non-production
+Vercel deployments without an external database.
 Safe to call from both `wsgi.py` and `asgi.py` (guarded by lock + marker).
 """
 import os
@@ -13,11 +14,15 @@ _INITIALIZED = False
 
 
 def ensure_ephemeral_db() -> None:
-    """Ensure SQLite tables and demo data exist in /tmp when running on Vercel."""
+    """Ensure preview deployments have demo data in temporary SQLite storage."""
     global _INITIALIZED
     if _INITIALIZED:
         return
-    if not (os.environ.get('VERCEL') and not os.environ.get('DATABASE_URL', '').strip()):
+    if not (
+        os.environ.get('VERCEL')
+        and os.environ.get('VERCEL_ENV', '').strip().lower() != 'production'
+        and not os.environ.get('DATABASE_URL', '').strip()
+    ):
         _INITIALIZED = True
         return
 

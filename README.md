@@ -1,6 +1,6 @@
 # BlogCMS — Blog & Content Management System
 
-**BlogCMS** is a full-stack Blog & Content Management System built with **Django 5.2**, **SQLite**, **Tailwind CSS (CDN)**, **Alpine.js**, **Chart.js**, **Quill 2**, **Pillow**, and **django-allauth (Google OAuth)**. It uses a **Warm Minimalist Editorial** design system (`#F4F3EF` light canvas, `#2D2D2B` charcoal, `#E86C24` warm orange accent).
+**BlogCMS** is a full-stack Blog & Content Management System built with **Django 5.2**, **SQLite locally / PostgreSQL in production**, **Tailwind CSS (CDN)**, **Alpine.js**, **Chart.js**, **Quill 2**, **Pillow**, and **django-allauth (Google OAuth)**. It uses a **Warm Minimalist Editorial** design system (`#F4F3EF` light canvas, `#2D2D2B` charcoal, `#E86C24` warm orange accent).
 
 All 7 screens across public reading, authentication, and role-based dashboard management are implemented.
 
@@ -18,8 +18,9 @@ All 7 screens across public reading, authentication, and role-based dashboard ma
 8. [Setup & Running Locally](#setup--running-locally)
 9. [Optional Google OAuth Setup](#optional-google-oauth-setup)
 10. [Demo Accounts & Seeded Data](#demo-accounts--seeded-data)
-11. [Environment Variables](#environment-variables)
-12. [Testing & Inspecting Data](#testing--inspecting-data)
+11. [Deploying to Vercel](#deploying-to-vercel)
+12. [Environment Variables](#environment-variables)
+13. [Testing & Inspecting Data](#testing--inspecting-data)
 
 ---
 
@@ -84,7 +85,8 @@ All 7 screens across public reading, authentication, and role-based dashboard ma
 | --- | --- |
 | **Python 3.13** *(compatible with 3.12+)* | Virtual environment (`.venv/`), backend logic, management command (`blog/management/commands/seed_demo.py`), validators, and HTML sanitizer. |
 | **Django 5.2** | Core framework: class-based views (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`, `TemplateView`, `View`, `LoginView`, `LogoutView`, password reset CBVs), `ModelForm`s, ORM, migrations, CSRF middleware, session auth, messages framework, and `/admin/`. |
-| **SQLite** | Local database file at `db.sqlite3` (path configurable via `DJANGO_DB_PATH` in `.env`, configured in `blogcms/settings/base.py`). |
+| **SQLite** | Local development database at `db.sqlite3` (path configurable via `DJANGO_DB_PATH` in `.env`). Vercel Preview deployments may also use temporary SQLite. |
+| **PostgreSQL** | Required in production through `DATABASE_URL` and `dj-database-url`. Use a managed provider such as Supabase for persistent users, stories, and sessions. |
 | **django-allauth (`socialaccount`)** | Google OAuth 2.0 integration with PKCE enabled (`blogcms/settings/base.py`, mounted at `/accounts/` in `blogcms/urls.py`). Credentials read from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` env vars. |
 | **Django Templates & Partials** | Shared layouts in `templates/base.html` and `templates/dashboard_base.html`; reusable fragments in `templates/partials/` (`_brand_icon.html`, `_navbar.html`, `_footer.html`, `_messages.html`, `_sidebar.html`, `_topbar.html`); custom template tags in `dashboard/templatetags/dashboard_tags.py`. |
 | **Tailwind CSS (CDN)** | Loaded in `templates/base.html` and `templates/dashboard_base.html` with inline theme configuration for responsive grids, spacing, typography, and flexbox layouts. |
@@ -109,7 +111,7 @@ c:\Blog&ContentManagement\
 ├── .env                                # Local secrets & settings (gitignored)
 ├── .env.example                        # Env var template
 ├── .gitignore                          # Excludes .venv, .env, db.sqlite3, media/, staticfiles/
-├── db.sqlite3                          # SQLite database
+├── db.sqlite3                          # Local SQLite database (gitignored)
 ├── README.md                           # This file
 │
 ├── blogcms/                            # Core project package
@@ -172,7 +174,7 @@ c:\Blog&ContentManagement\
 
 ## Data Models & Where Data Is Stored
 
-All structured records are stored in **`c:\Blog&ContentManagement\db.sqlite3`**. Uploaded/seeded images are stored on disk under **`c:\Blog&ContentManagement\media\`** (SQLite stores only their relative paths).
+Locally, structured records are stored in **`c:\Blog&ContentManagement\db.sqlite3`** and uploaded/seeded images are stored under **`c:\Blog&ContentManagement\media\`**. Production requires `DATABASE_URL` pointing to persistent PostgreSQL; local SQLite records and user accounts are not automatically copied to it. Vercel Production will fail fast if `DATABASE_URL` is missing instead of falling back to SQLite. Media files also need persistent object storage for production; setting `DJANGO_MEDIA_ROOT` to a temporary Vercel path does not make uploads durable.
 
 | Model | DB Table | Key Fields & Notes |
 | --- | --- | --- |
@@ -233,7 +235,8 @@ Defined in [static/css/theme.css](static/css/theme.css) (**Warm Minimalist Edito
   - `PostPermissionMixin`: allows **Admin/Editor** to edit/delete any post; **Author** can only modify their own posts (returns `403 PermissionDenied` otherwise).
   - `AdminOnlyMixin`: restricts all `/dashboard/users/...` routes strictly to **Admin** users (`role='admin'` or `is_superuser`).
 - **Query scoping:** `_scoped_posts(user)` ensures Authors only see their own posts on `/dashboard/` and `/dashboard/posts/`.
-- **No hardcoded secrets:** `DJANGO_SECRET_KEY` must come from environment variables (`ImproperlyConfigured` if missing).
+- **Secret configuration:** `DJANGO_SECRET_KEY` must come from environment variables (`ImproperlyConfigured` if missing). Use private, unique secrets for all production credentials.
+- **Production data:** Configure a persistent database before relying on sign-in or saved content. Local accounts, stories, and sessions belong to the local database and are not shared with Vercel automatically.
 - **Split dev/prod settings:** `DJANGO_ENV=prod` enables `SECURE_SSL_REDIRECT`, secure cookies, HSTS, `SECURE_CONTENT_TYPE_NOSNIFF`, and `X_FRAME_OPTIONS = 'DENY'`.
 - **CSRF & safe mutations:** Every form includes `{% csrf_token %}`; logout and deletions are strictly **POST** actions (never GET links).
 - **Upload & HTML safety:** `validate_image_file` enforces extension allowlist, 5 MB limit, and Pillow `Image.verify()`; `render_post_with_toc()` strips `<script>`/`<style>` and blocks unsafe URL schemes.
@@ -287,7 +290,7 @@ Open:
 
 Running `python manage.py seed_demo` (idempotent — safe to run multiple times) seeds:
 
-**Users** *(dev password: `ChangeMe123!`, overridable via `SEED_DEMO_PASSWORD`)*
+**Local development users** *(default password: `ChangeMe123!`, overridable via `SEED_DEMO_PASSWORD`)*
 
 | Name | Username | Email | Role |
 | --- | --- | --- | --- |
@@ -308,6 +311,24 @@ Running `python manage.py seed_demo` (idempotent — safe to run multiple times)
 
 ---
 
+The demo password is for local development only. The seed command falls back to this password when `SEED_DEMO_PASSWORD` is unset, so production deployments must configure a unique secret before creating demo accounts. The command only sets a password when it creates a user, so changing this variable later does not change existing account passwords. Vercel does not automatically transfer local user accounts or local database content.
+
+---
+
+## Deploying to Vercel
+
+The project is configured for Vercel's Python runtime. For durable production sign-in and content, connect a managed PostgreSQL database (for example, Supabase) to the Vercel project and make its `DATABASE_URL` available in the **Production** environment.
+
+1. Configure `DJANGO_ENV=prod` and a strong, private `DJANGO_SECRET_KEY` in Vercel. Add `DATABASE_URL` from the managed PostgreSQL provider. Add `SEED_DEMO_PASSWORD` only if you intend to create demo accounts, and use a unique secret.
+2. Run `python manage.py migrate` against that PostgreSQL database before serving the app. The production app fails fast if `DATABASE_URL` is missing; it does not migrate PostgreSQL automatically. When running migrations locally, set `DJANGO_ENV=prod` so the command uses `DATABASE_URL`.
+3. If desired, run `python manage.py seed_demo` against PostgreSQL to create the demo dataset. This seeds five posts (three published); it does not copy stories or accounts from your local `db.sqlite3`.
+4. To move existing content and accounts, export and import the desired local records into PostgreSQL. This is a separate data migration; deploying code does not upload `db.sqlite3`, local users, or local media.
+5. Redeploy after changing Vercel environment variables. The home page shows three featured stories by default; `/?all=1` lists all published stories in the configured database.
+
+Vercel Preview deployments without `DATABASE_URL` may use SQLite and demo seed data in temporary storage. This is for preview only; accounts and content are not durable. Vercel Production requires `DATABASE_URL`. Configure persistent object storage separately if production stories need uploaded cover images or avatars.
+
+---
+
 ## Environment Variables
 
 | Variable | Default | Purpose |
@@ -317,13 +338,14 @@ Running `python manage.py seed_demo` (idempotent — safe to run multiple times)
 | `DJANGO_DEBUG` | `True` (dev) / `False` (prod) | Debug mode |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated allowed hosts |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | *(empty)* | Comma-separated trusted HTTPS origins |
-| `DJANGO_DB_PATH` | `db.sqlite3` | SQLite database file path |
+| `DATABASE_URL` | *(required in production)* | PostgreSQL connection string; used in production and when running production-mode migrations |
+| `DJANGO_DB_PATH` | `db.sqlite3` | Local SQLite database file path (used in development when not using production settings) |
 | `DJANGO_MEDIA_ROOT` | `media` | Directory for uploaded avatars & post covers |
 | `GOOGLE_CLIENT_ID` | *(empty)* | Optional Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | *(empty)* | Optional Google OAuth client secret |
 | `DJANGO_SECURE_SSL_REDIRECT` | `True` (prod) | HTTPS redirect in production |
 | `DJANGO_SECURE_HSTS_SECONDS` | `31536000` (prod) | HSTS duration in production |
-| `SEED_DEMO_PASSWORD` | `ChangeMe123!` | Password for seeded demo accounts |
+| `SEED_DEMO_PASSWORD` | `ChangeMe123!` *(local development only)* | Password assigned when the seed command creates demo accounts; use a unique secret in production |
 
 ---
 
@@ -331,7 +353,7 @@ Running `python manage.py seed_demo` (idempotent — safe to run multiple times)
 
 - **Run automated tests:** `python manage.py test`
 - **System check:** `python manage.py check`
-- **Admin UI:** `http://127.0.0.1:8000/admin/` (`ajay@gmail.com` / `ChangeMe123!`)
+- **Local demo Admin UI:** `http://127.0.0.1:8000/admin/` (`ajay@gmail.com` / `ChangeMe123!`; local development only)
 - **SQLite CLI:** `python manage.py dbshell`
 - **SQLite GUI:** Open `db.sqlite3` in *DB Browser for SQLite* or a VS Code SQLite extension
 - **Django Shell:** `python manage.py shell`
